@@ -15,6 +15,7 @@ const Results      = lazy(() => import('./pages/Results'));
 const ResultDetail = lazy(() => import('./pages/ResultDetail'));
 const Leaderboard  = lazy(() => import('./pages/Leaderboard'));
 const HallOfFame   = lazy(() => import('./pages/HallOfFame'));
+const Teams        = lazy(() => import('./pages/Teams'));
 const Videos       = lazy(() => import('./pages/Videos'));
 const Blogs        = lazy(() => import('./pages/Blogs'));
 const BlogPost     = lazy(() => import('./pages/BlogPost'));
@@ -51,6 +52,7 @@ function App() {
             <Route path="results/:id" element={<ResultDetail />} />
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="hall-of-fame"element={<HallOfFame />} />
+            <Route path="teams"       element={<Teams />} />
             <Route path="videos"      element={<Videos />} />
             <Route path="blogs"       element={<Blogs />} />
             <Route path="blogs/:slug" element={<BlogPost />} />

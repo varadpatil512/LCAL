@@ -1,42 +1,71 @@
 /**
- * BlogCard.jsx — Blog post preview card
+ * BlogCard.jsx — External link-out card for LCAL blog/announcement posts
  */
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import './BlogCard.css';
 
-// Chess pieces cycle for blog thumbnails
+// Chess pieces cycle for default cover placeholders
 const PIECES = ['♟', '♛', '♞', '♗', '♜', '♔'];
 
-const BlogCard = ({ blog, index = 0 }) => {
-  const { slug, title, excerpt, date, author, tags } = blog;
-
-  const formattedDate = new Date(date).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric',
+function formatPublishedDate(publishedAt) {
+  if (!publishedAt) return '';
+  const parsed = new Date(publishedAt);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return parsed.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
+}
+
+const BlogCard = ({ blog, index = 0 }) => {
+  const { title, summary, source, coverImage, publishedAt, url } = blog;
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [coverImage]);
+
+  const formattedDate = formatPublishedDate(publishedAt);
 
   return (
-    <Link to={`/blogs/${slug}`} className="blog-card" aria-label={`Read: ${title}`}>
-      {/* Replace .blog-card__piece with <img> when real images are available */}
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="blog-card"
+      aria-label={`${title} — opens in a new tab`}
+    >
       <div className="blog-card__thumb">
-        <span className="blog-card__piece" aria-hidden="true">
-          {PIECES[index % PIECES.length]}
-        </span>
+        {coverImage && !imgFailed ? (
+          <img
+            src={coverImage}
+            alt=""
+            className="blog-card__img"
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+          />
+        ) : (
+          <span className="blog-card__piece" aria-hidden="true">
+            {PIECES[index % PIECES.length]}
+          </span>
+        )}
       </div>
 
       <div className="blog-card__body">
-        {tags?.[0] && <span className="badge badge-gold">{tags[0]}</span>}
+        {source && <span className="badge badge-gold">{source}</span>}
 
-        <div className="blog-card__meta">
-          <span className="blog-card__date">{formattedDate}</span>
-          {author && <span className="blog-card__author">· {author}</span>}
-        </div>
+        {formattedDate && (
+          <div className="blog-card__meta">
+            <span className="blog-card__date">{formattedDate}</span>
+          </div>
+        )}
 
         <h3 className="blog-card__title">{title}</h3>
-        <p className="blog-card__excerpt">{excerpt}</p>
-        <span className="blog-card__read-more">Read more →</span>
+        <p className="blog-card__excerpt">{summary}</p>
+        <span className="blog-card__read-more">Read the post →</span>
       </div>
-    </Link>
+    </a>
   );
 };
 

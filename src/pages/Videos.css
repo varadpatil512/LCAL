@@ -27,6 +27,48 @@
   margin-top: 4px;
 }
 
+.videos-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.videos-season--panel {
+  animation: fadeInUp 0.25s ease forwards;
+}
+
+.videos-season__count {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.videos-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 28px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.videos-status--empty {
+  flex-direction: column;
+  text-align: center;
+  padding: 40px 24px;
+}
+
 .videos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

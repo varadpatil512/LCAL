@@ -17,10 +17,11 @@ import VideoCard     from '../components/VideoCard';
 import BlogCard      from '../components/BlogCard';
 import ChampionCard  from '../components/ChampionCard';
 import { results }   from '../data/results';
-import { videos }    from '../data/videos';
-import { blogs }     from '../data/blogs';
+import { getBlogs }  from '../data/blogs';
 import { champions } from '../data/champions';
 import { YOUTUBE_STREAMS_URL } from '../data/videos';
+import { useVideos } from '../hooks/useVideos';
+import { selectFeaturedVideos, isValidYoutubeId } from '../services/youtubeVideos';
 import './Home.css';
 
 /* ── 4×4 Chessboard graphic ── */
@@ -73,10 +74,12 @@ const Home = () => {
     document.title = 'LCAL | League of Chess Association';
   }, []);
 
+  const { allVideos, loading: videosLoading, error: videosError, retry: retryVideos } = useVideos();
+
   const latestResults  = results.slice(0, 3);
-  const latestVideos   = videos.slice(0, 4);
+  const featuredVideos = selectFeaturedVideos(allVideos);
   const featuredChamps = champions.slice(0, 3);
-  const latestBlogs    = blogs.slice(0, 3);
+  const latestBlogs    = getBlogs().slice(0, 3);
 
   return (
     <>
@@ -196,8 +199,60 @@ const Home = () => {
             linkTo="/videos"
             linkLabel="View more"
           />
-          <div className="video-grid" id="videos-heading">
-            {latestVideos.map(v => <VideoCard key={v.id} video={v} />)}
+          {videosError && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
+                padding: '12px 16px',
+                marginBottom: '20px',
+                background: 'var(--card)',
+                border: '1px solid var(--border-strong)',
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '0.84rem',
+                color: 'var(--muted)',
+              }}
+              role="status"
+            >
+              <span>{videosError}</span>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={retryVideos}
+                disabled={videosLoading}
+              >
+                {videosLoading ? 'Retrying…' : 'Retry'}
+              </button>
+            </div>
+          )}
+
+          {videosLoading && featuredVideos.length === 0 ? (
+            <p style={{ color: 'var(--muted)', fontFamily: 'Inter, sans-serif' }} role="status">
+              Loading featured videos…
+            </p>
+          ) : featuredVideos.length === 0 ? (
+            <p style={{ color: 'var(--muted)', fontFamily: 'Inter, sans-serif' }} role="status">
+              No featured videos available right now.
+            </p>
+          ) : (
+            <div className="video-grid" id="videos-heading">
+              {featuredVideos.map((v) => (
+                <VideoCard
+                  key={v.id}
+                  video={v}
+                  to={isValidYoutubeId(v.id) ? `/videos?v=${encodeURIComponent(v.id)}` : '/videos'}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="home-section__cta">
+            <Link to="/videos" className="btn btn-outline" id="btn-view-all-videos">
+              View all videos
+            </Link>
           </div>
         </div>
       </section>
@@ -227,7 +282,12 @@ const Home = () => {
             linkLabel="All blogs"
           />
           <div className="blog-grid" id="blog-heading">
-            {latestBlogs.map((b, i) => <BlogCard key={b.slug} blog={b} index={i} />)}
+            {latestBlogs.map((b, i) => <BlogCard key={b.id} blog={b} index={i} />)}
+          </div>
+          <div className="home-section__cta">
+            <Link to="/blogs" className="btn btn-outline" id="btn-view-all-posts">
+              View all posts
+            </Link>
           </div>
         </div>
       </section>

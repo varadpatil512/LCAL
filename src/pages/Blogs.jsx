@@ -1,13 +1,15 @@
 /**
  * Blogs.jsx — Blog listing page
  */
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import BlogCard from '../components/BlogCard';
-import { blogs } from '../data/blogs';
+import { getBlogs } from '../data/blogs';
 
 const Blogs = () => {
   useEffect(() => { document.title = 'Blog | LCAL'; }, []);
+
+  const blogs = getBlogs();
 
   return (
     <>
@@ -23,15 +25,21 @@ const Blogs = () => {
 
       <section className="section section--bg" aria-label="Blog posts">
         <div className="container">
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '24px',
-          }}>
-            {blogs.map((b, i) => (
-              <BlogCard key={b.slug} blog={b} index={i} />
-            ))}
-          </div>
+          {blogs.length === 0 ? (
+            <p style={{ color: 'var(--muted)', fontFamily: 'Inter, sans-serif' }} role="status">
+              No blog posts available right now.
+            </p>
+          ) : (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: '24px',
+            }}>
+              {blogs.map((b, i) => (
+                <BlogCard key={b.id} blog={b} index={i} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>

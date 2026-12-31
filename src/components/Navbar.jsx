@@ -12,6 +12,7 @@ const mainLinks = [
   { label: 'Results',     to: '/results' },
   { label: 'Leaderboard', to: '/leaderboard' },
   { label: 'Hall of Fame',to: '/hall-of-fame' },
+  { label: 'Teams',       to: '/teams' },
   { label: 'Videos',      to: '/videos' },
   { label: 'Blogs',       to: '/blogs' },
 ];

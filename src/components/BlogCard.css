@@ -16,6 +16,11 @@
   transform: translateY(-3px);
 }
 
+.blog-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 /* Thumbnail */
 .blog-card__thumb {
   aspect-ratio: 3 / 2;
@@ -24,6 +29,14 @@
   align-items: center;
   justify-content: center;
   border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.blog-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .blog-card__piece {
