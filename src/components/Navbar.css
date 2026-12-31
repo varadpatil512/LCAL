@@ -168,6 +168,68 @@
   .navbar__actions { display: flex; }
 }
 
+/* ── Account dropdown ── */
+.navbar__account {
+  position: relative;
+}
+
+.navbar__account-btn {
+  gap: 6px;
+}
+
+.navbar__account-caret {
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.navbar__account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 240px;
+  max-width: 300px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 250;
+  animation: fadeInUp 0.15s ease forwards;
+}
+
+.navbar__account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.navbar__account-info--mobile {
+  margin-bottom: 4px;
+}
+
+.navbar__account-name {
+  font-family: 'Newsreader', 'Cinzel', serif;
+  font-size: 1rem;
+  color: var(--cream);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.navbar__account-email {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.navbar__account-logout {
+  width: 100%;
+}
+
 /* ── Hamburger ── */
 .navbar__hamburger {
   display: flex;

@@ -179,14 +179,65 @@ And add `.video-card__img { width: 100%; height: 100%; object-fit: cover; }` to 
 
 ---
 
-## Authentication
+## Authentication & Backend (Django + MongoDB Atlas)
 
-Authentication uses a mock `AuthContext` (`src/context/AuthContext.jsx`) that stores login state in `localStorage`. Any email + password ≥ 6 characters will work.
+Authentication is **optional** — all public pages render immediately without login. Logged-in users receive a 15-minute in-memory JWT access token and a 7-day `httpOnly` refresh cookie (SHA-256 hashed, rotated, and revocable in MongoDB).
 
-To integrate real auth (e.g. Supabase, Firebase):
-1. Replace the `login()` function body with your auth SDK call
-2. Replace the `logout()` function with your SDK's sign-out
-3. Replace the `user` object shape with your user model
+### 1. Setting the MongoDB Atlas Password in `backend/.env`
+1. Copy `backend/.env.example` to `backend/.env` (never commit `backend/.env`).
+2. Replace `USER` and `PASSWORD` in `MONGODB_URI`:
+   ```env
+   MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.kwnqppo.mongodb.net/lcal?retryWrites=true&w=majority
+   DB_NAME=lcal
+   ```
+3. **URL-encode special characters in `PASSWORD`** before pasting it into `MONGODB_URI`:
+   - `@` → `%40`, `:` → `%3A`, `/` → `%2F`, `?` → `%3F`, `#` → `%23`, `%` → `%25`, `&` → `%26`, `+` → `%2B`
+   - Or run in Python: `python -c "import urllib.parse; print(urllib.parse.quote_plus('your-password'))"`
+
+### 2. Adding Your IP to Atlas Network Access
+1. Open **MongoDB Atlas** → **Security** → **Network Access**.
+2. Click **Add IP Address** → **Add Current IP Address** (or add your deployment server's outbound IP(s)).
+3. Wait for the status to turn **Active** before running migrations.
+
+### 3. Creating a Google OAuth Client (Optional)
+If `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID` are left empty, email/password auth still works and the Google button is hidden.
+1. Go to **Google Cloud Console** → **APIs & Services** → **Credentials** → **Create Credentials** → **OAuth client ID** → **Web application**.
+2. Add **Authorized JavaScript origins**: `http://localhost:5173` (and your production frontend URL).
+3. Copy the **Client ID** into **both** files:
+   - `backend/.env`: `GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com`
+   - Root `.env`: `VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com`
+
+### 4. Running Locally
+```powershell
+# Backend (from LCAL/backend)
+cd backend
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver 8000
+
+# Frontend (from LCAL/)
+npm.cmd run dev
+```
+
+### 5. Deploying the API
+1. Host `backend/` on your Python/WSGI platform (e.g. Render, Railway, Fly.io) with start command:
+   ```bash
+   gunicorn lcal_api.wsgi:application --bind 0.0.0.0:$PORT
+   ```
+2. Set these environment variables in your host dashboard (the server refuses to start in production if required secrets are missing):
+   - `DJANGO_DEBUG=False`
+   - `SECRET_KEY` (strong random string)
+   - `JWT_SIGNING_KEY` (separate strong random string)
+   - `MONGODB_URI` and `DB_NAME=lcal`
+   - `CLIENT_ORIGIN` (your deployed frontend origin, e.g. `https://lcal.vercel.app`)
+   - `ALLOWED_HOSTS` (your API domain, e.g. `api.lcal.in`)
+   - `GOOGLE_CLIENT_ID` (optional)
+3. In the frontend host (e.g. Vercel), set `VITE_API_BASE_URL` to your deployed API URL and `VITE_GOOGLE_CLIENT_ID` (optional).
+
+### 6. Creating the First Admin
+```powershell
+cd backend
+.\.venv\Scripts\python.exe manage.py create_admin --email admin@example.com --name "LCAL Admin"
+```
 
 ---
 

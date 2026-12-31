@@ -1,21 +1,32 @@
 /**
- * Account.jsx — Protected profile page (requires login)
+ * Account.jsx — Protected profile page (waits for background auth refresh before redirecting)
  */
-import React, { useEffect } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Account = () => {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => { document.title = 'My Account | LCAL'; }, []);
 
-  // Route guard
-  if (!user) return <Navigate to="/login" replace />;
+  if (loading) {
+    return (
+      <section className="section section--bg">
+        <div className="container" style={{ maxWidth: '640px', color: 'var(--muted)', fontFamily: 'Inter, sans-serif' }} role="status">
+          Checking session…
+        </div>
+      </section>
+    );
+  }
 
-  const handleLogout = () => {
-    logout();
+  // Route guard (only after initial background refresh finishes)
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+
+  const handleLogout = async () => {
+    await logout();
     navigate('/', { replace: true });
   };
 
@@ -30,7 +41,6 @@ const Account = () => {
 
       <section className="section section--bg">
         <div className="container" style={{ maxWidth: '640px' }}>
-          {/* Profile card */}
           <div style={{
             background: 'var(--card)',
             border: '1px solid var(--border)',
@@ -45,7 +55,7 @@ const Account = () => {
                 fontSize: '1.6rem', color: 'var(--gold)', fontFamily: 'Cinzel, serif',
                 flexShrink: 0,
               }}>
-                {user.name.charAt(0).toUpperCase()}
+                {(user.name || user.email || '?').charAt(0).toUpperCase()}
               </div>
               <div>
                 <p style={{ fontFamily: 'Newsreader, Cinzel, serif', fontSize: '1.2rem', color: 'var(--cream)' }}>{user.name}</p>
@@ -53,10 +63,10 @@ const Account = () => {
               </div>
             </div>
 
-            {/* Profile fields */}
             {[
-              ['Member since', user.memberSince || 'Season 1'],
-              ['Starting rating', user.rating || 1500],
+              ['Role', user.role || 'member'],
+              ['Member since', user.member_since || 'Season 3'],
+              ['Starting rating', user.rating ?? 1500],
               ['Account ID', user.id],
             ].map(([label, value]) => (
               <div key={label} style={{

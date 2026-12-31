@@ -18,21 +18,43 @@ const mainLinks = [
 ];
 
 const Navbar = () => {
-  const [scrolled, setScrolled]   = useState(false);
-  const [menuOpen, setMenuOpen]   = useState(false);
-  const { user }                  = useAuth();
-  const location                  = useLocation();
-  const mobileMenuRef             = useRef(null);
+  const [scrolled, setScrolled]       = useState(false);
+  const [menuOpen, setMenuOpen]       = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const { user, logout }              = useAuth();
+  const location                      = useLocation();
+  const mobileMenuRef                 = useRef(null);
+  const accountMenuRef                = useRef(null);
 
-  // Close mobile menu on route change
-  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  // Close menus on route change
+  useEffect(() => {
+    setMenuOpen(false);
+    setAccountOpen(false);
+  }, [location.pathname]);
 
   // Close on Escape
   useEffect(() => {
-    const handler = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    const handler = (e) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setAccountOpen(false);
+      }
+    };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, []);
+
+  // Close account dropdown when clicking outside
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const handleClickOutside = (e) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [accountOpen]);
 
   // Scrolled state
   useEffect(() => {
@@ -81,9 +103,46 @@ const Navbar = () => {
         {/* Desktop actions */}
         <div className="navbar__actions" id="navbar-actions">
           {user ? (
-            <Link to="/account" className="btn btn-outline btn-sm" id="btn-account">
-              My Account
-            </Link>
+            <div className="navbar__account" ref={accountMenuRef}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm navbar__account-btn"
+                id="btn-account"
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+                aria-controls="account-dropdown-menu"
+                onClick={() => setAccountOpen((v) => !v)}
+              >
+                <span>My Account</span>
+                <span className="navbar__account-caret" aria-hidden="true">▾</span>
+              </button>
+
+              {accountOpen && (
+                <div
+                  className="navbar__account-menu"
+                  id="account-dropdown-menu"
+                  role="menu"
+                  aria-label="Account menu"
+                >
+                  <div className="navbar__account-info">
+                    <p className="navbar__account-name">{user.name}</p>
+                    <p className="navbar__account-email">{user.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="btn btn-secondary btn-sm navbar__account-logout"
+                    id="btn-nav-logout"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      logout();
+                    }}
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <Link to="/login" className="btn btn-outline btn-sm" id="btn-login">
               Log In
@@ -131,7 +190,22 @@ const Navbar = () => {
 
           <div className="navbar__mobile-actions">
             {user ? (
-              <Link to="/account" className="btn btn-outline">My Account</Link>
+              <>
+                <div className="navbar__account-info navbar__account-info--mobile">
+                  <p className="navbar__account-name">{user.name}</p>
+                  <p className="navbar__account-email">{user.email}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logout();
+                  }}
+                >
+                  Log out
+                </button>
+              </>
             ) : (
               <Link to="/login" className="btn btn-outline">Log In</Link>
             )}

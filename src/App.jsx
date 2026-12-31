@@ -5,7 +5,7 @@
  */
 
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout';
 
@@ -21,7 +21,6 @@ const Blogs        = lazy(() => import('./pages/Blogs'));
 const BlogPost     = lazy(() => import('./pages/BlogPost'));
 const Legal        = lazy(() => import('./pages/Legal'));
 const Login        = lazy(() => import('./pages/Login'));
-const Account      = lazy(() => import('./pages/Account'));
 const NotFound     = lazy(() => import('./pages/NotFound'));
 
 /* Loading fallback */
@@ -58,7 +57,7 @@ function App() {
             <Route path="blogs/:slug" element={<BlogPost />} />
             <Route path="legal"       element={<Legal />} />
             <Route path="login"       element={<Login />} />
-            <Route path="account"     element={<Account />} />
+            <Route path="account"     element={<Navigate to="/" replace />} />
             <Route path="*"           element={<NotFound />} />
           </Route>
         </Routes>

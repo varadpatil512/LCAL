@@ -1,62 +1,198 @@
 /**
- * Login.jsx — Login form with validation and AuthContext
+ * Login.jsx — Optional Login / Register page with email+password and Google Sign-In
  */
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Login.css';
 
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || '';
+
 const Login = () => {
-  const { user, login } = useAuth();
+  const { user, loading: authLoading, login, register, googleLogin } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = location.state?.from?.pathname || '/';
 
-  const [email,    setEmail]    = useState('');
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors,   setErrors]   = useState({});
-  const [loading,  setLoading]  = useState(false);
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const googleBtnRef = useRef(null);
 
-  useEffect(() => { document.title = 'Log In | LCAL'; }, []);
+  useEffect(() => {
+    document.title = mode === 'register' ? 'Create Account | LCAL' : 'Log In | LCAL';
+  }, [mode]);
 
-  // Already logged in → redirect to account
-  if (user) return <Navigate to="/account" replace />;
+  // Load Google Identity Services only on this page and only when VITE_GOOGLE_CLIENT_ID is set.
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || user) return undefined;
+
+    let cancelled = false;
+    const renderGoogleButton = () => {
+      if (cancelled || !window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (response) => {
+          if (!response?.credential) return;
+          setSubmitting(true);
+          setErrors({});
+          const res = await googleLogin(response.credential);
+          if (res.ok) {
+            navigate(fromPath, { replace: true });
+          } else {
+            setErrors({ form: res.error });
+            setSubmitting(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        width: 338,
+        text: 'continue_with',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      renderGoogleButton();
+      return () => { cancelled = true; };
+    }
+
+    const existingScript = document.querySelector('script[data-lcal-gsi="true"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', renderGoogleButton);
+      return () => {
+        cancelled = true;
+        existingScript.removeEventListener('load', renderGoogleButton);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.dataset.lcalGsi = 'true';
+    script.addEventListener('load', renderGoogleButton);
+    document.head.appendChild(script);
+
+    return () => {
+      cancelled = true;
+      script.removeEventListener('load', renderGoogleButton);
+    };
+  }, [user, googleLogin, navigate, fromPath]);
+
+  // Already logged in -> send to requested destination
+  if (!authLoading && user) {
+    return <Navigate to={fromPath} replace />;
+  }
 
   const validate = () => {
     const e = {};
-    if (!email.trim())         e.email    = 'Email is required.';
-    else if (!/\S+@\S+\.\S+/.test(email)) e.email = 'Enter a valid email address.';
-    if (!password)             e.password = 'Password is required.';
-    else if (password.length < 6) e.password = 'Password must be at least 6 characters.';
+    if (mode === 'register' && !name.trim()) {
+      e.name = 'Name is required.';
+    }
+    if (!email.trim()) {
+      e.email = 'Email is required.';
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      e.email = 'Enter a valid email address.';
+    }
+    if (!password) {
+      e.password = 'Password is required.';
+    } else if (mode === 'register') {
+      if (password.length < 8) e.password = 'Password must be at least 8 characters.';
+      else if (/^\d+$/.test(password)) e.password = 'Password cannot be entirely numeric.';
+    }
     return e;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      return;
+    }
 
-    setLoading(true);
-    // Simulate async login
-    setTimeout(() => {
-      const res = login(email, password);
-      if (res.ok) {
-        navigate('/account', { replace: true });
-      } else {
-        setErrors({ form: res.error });
-        setLoading(false);
-      }
-    }, 600);
+    setSubmitting(true);
+    setErrors({});
+    const res =
+      mode === 'register'
+        ? await register(name.trim(), email.trim(), password)
+        : await login(email.trim(), password);
+
+    if (res.ok) {
+      navigate(fromPath, { replace: true });
+    } else {
+      setErrors({ form: res.error });
+      setSubmitting(false);
+    }
+  };
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setErrors({});
   };
 
   return (
     <div className="login-page section--bg">
       <div className="login-card">
         <span className="login-card__icon" aria-hidden="true">♞</span>
-        <h1 className="login-card__title">Welcome back</h1>
-        <p className="login-card__subtitle">Log in to your LCAL account</p>
+        <h1 className="login-card__title">
+          {mode === 'register' ? 'Join LCAL' : 'Welcome back'}
+        </h1>
+        <p className="login-card__subtitle">
+          {mode === 'register' ? 'Create your LCAL member account' : 'Log in to your LCAL account'}
+        </p>
 
-        <form className="login-form" onSubmit={handleSubmit} noValidate aria-label="Login form">
+        <div className="login-tabs" role="tablist" aria-label="Authentication mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
+            className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => switchMode('login')}
+          >
+            Log In
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
+            className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => switchMode('register')}
+          >
+            Register
+          </button>
+        </div>
+
+        <form className="login-form" onSubmit={handleSubmit} noValidate aria-label="Authentication form">
           {errors.form && (
             <p className="login-form__error" role="alert">{errors.form}</p>
+          )}
+
+          {mode === 'register' && (
+            <div className="login-form__group">
+              <label className="login-form__label" htmlFor="login-name">Name</label>
+              <input
+                className={`login-form__input${errors.name ? ' error' : ''}`}
+                id="login-name"
+                type="text"
+                name="name"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => { setName(e.target.value); setErrors((prev) => ({ ...prev, name: '' })); }}
+                aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? 'name-error' : undefined}
+                placeholder="Your name"
+              />
+              {errors.name && (
+                <span id="name-error" className="login-form__error" role="alert">{errors.name}</span>
+              )}
+            </div>
           )}
 
           <div className="login-form__group">
@@ -68,7 +204,7 @@ const Login = () => {
               name="email"
               autoComplete="email"
               value={email}
-              onChange={e => { setEmail(e.target.value); setErrors(prev => ({ ...prev, email: '' })); }}
+              onChange={(e) => { setEmail(e.target.value); setErrors((prev) => ({ ...prev, email: '' })); }}
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? 'email-error' : undefined}
               placeholder="you@example.com"
@@ -85,9 +221,9 @@ const Login = () => {
               id="login-password"
               type="password"
               name="password"
-              autoComplete="current-password"
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               value={password}
-              onChange={e => { setPassword(e.target.value); setErrors(prev => ({ ...prev, password: '' })); }}
+              onChange={(e) => { setPassword(e.target.value); setErrors((prev) => ({ ...prev, password: '' })); }}
               aria-invalid={!!errors.password}
               aria-describedby={errors.password ? 'password-error' : undefined}
               placeholder="••••••••"
@@ -101,15 +237,22 @@ const Login = () => {
             type="submit"
             className="btn btn-primary login-form__submit"
             id="btn-login-submit"
-            disabled={loading}
+            disabled={submitting}
           >
-            {loading ? 'Logging in…' : 'Log In'}
+            {submitting
+              ? mode === 'register' ? 'Creating account…' : 'Logging in…'
+              : mode === 'register' ? 'Create Account' : 'Log In'}
           </button>
         </form>
 
-        <p style={{ marginTop: '24px', fontSize: '0.82rem', color: 'var(--muted)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}>
-          Mock login — any email + 6+ character password works.
-        </p>
+        {GOOGLE_CLIENT_ID && (
+          <div className="login-google">
+            <div className="login-google__divider">
+              <span>or</span>
+            </div>
+            <div className="login-google__btn" ref={googleBtnRef} />
+          </div>
+        )}
       </div>
     </div>
   );

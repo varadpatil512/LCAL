@@ -1,5 +1,11 @@
 # Environment variables
 .env
+backend/.env
+
+# Python / Django backend
+backend/.venv
+__pycache__/
+*.pyc
 
 # Logs
 logs
